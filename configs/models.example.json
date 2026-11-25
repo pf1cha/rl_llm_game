@@ -1,0 +1,27 @@
+[
+  {
+    "id": "llm-local",
+    "name": "My local model",
+    "model": "replace-with-your-installed-model",
+    "base_url": "http://localhost:11434/v1",
+    "timeout_seconds": 120,
+    "max_tokens": 256,
+    "max_calls": 600,
+    "extra_body": {"temperature": 0}
+  },
+  {
+    "id": "llm-verda",
+    "name": "DeepSeek on Verda (task options)",
+    "model": "deepseek-4-1-flash-1017",
+    "base_url": "https://inference.verda.com/v1",
+    "api_key_env": "VERDA_API_KEY",
+    "control_mode": "options",
+    "timeout_seconds": 60,
+    "max_tokens": 512,
+    "max_calls": 600,
+    "requests_per_minute": 50,
+    "max_retries": 3,
+    "retry_budget_seconds": 180,
+    "extra_body": {"temperature": 0, "reasoning_effort": "none"}
+  }
+]

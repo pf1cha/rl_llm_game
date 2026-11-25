@@ -1,0 +1,12 @@
+.venv
+.git
+.env
+.env.*
+configs/models.local.json
+runs
+models
+__pycache__
+.pytest_cache
+*.egg-info
+tests
+docs

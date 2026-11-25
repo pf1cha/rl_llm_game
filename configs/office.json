@@ -1,0 +1,31 @@
+{
+  "version": "office-blue-v3",
+  "size": 10,
+  "start": [1, 8],
+  "charger": [0, 8],
+  "furniture": [
+    {"kind": "shelf", "position": [0, 1], "size": [2, 1], "label": "Mail room"},
+    {"kind": "cabinet", "position": [0, 5], "label": "Supplies"},
+    {"kind": "coffee", "position": [8, 0], "label": "Bean there"},
+    {"kind": "printer", "position": [9, 5], "size": [1, 2], "label": "Paper drama"},
+    {"kind": "desk", "position": [3, 2], "label": "Mia's desk"},
+    {"kind": "desk", "position": [6, 2], "label": "Leo's desk"},
+    {"kind": "desk", "position": [3, 6], "label": "Ava's desk"},
+    {"kind": "desk", "position": [6, 6], "label": "Max's desk"},
+    {"kind": "worker", "position": [3, 3], "label": "Mia"},
+    {"kind": "worker", "position": [6, 3], "label": "Leo"},
+    {"kind": "chair", "position": [3, 7], "label": "Ava's chair"},
+    {"kind": "worker", "position": [6, 7], "label": "Max"},
+    {"kind": "plant", "position": [0, 0], "label": "Fern executive"},
+    {"kind": "plant", "position": [5, 0], "label": "Leaf of absence"},
+    {"kind": "plant", "position": [9, 9], "label": "Branch manager"},
+    {"kind": "plant", "position": [0, 9], "label": "Office oxygen"},
+    {"kind": "water", "position": [9, 0], "label": "Water cooler"}
+  ],
+  "services": {
+    "documents": [0, 2], "supplies": [1, 5], "coffee": [8, 1], "printer": [8, 5]
+  },
+  "desks": [[4, 2], [7, 2], [4, 6], [7, 6]],
+  "spill_sites": [[5, 4], [2, 8], [7, 8], [1, 3]],
+  "task_weights": {"delivery": 0.35, "clean": 0.25, "repair": 0.25, "coffee": 0.15}
+}
