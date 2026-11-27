@@ -1,36 +1,67 @@
 from .engine import ITEMS
 from .office import BLOCKED, MOVES, OFFICE, distance, walkable
 
-VERSION = "office-text-v4"
+VERSION = "office-text-v5"
 BATTERY_RESERVE = 3
+IDLE_TOP_UP_BELOW = 90
+
+
+def _after_work_need(game, finish_tick, destination, charger):
+    """Battery to keep after finishing: walk back to the charger, or simply
+    last until the shift ends, whichever is cheaper. Waiting costs 1/tick."""
+    return min(distance(destination, charger), max(0, game.horizon - finish_tick))
+
+
+def work_plans(game, active_jobs, held_job, charger):
+    """Time and energy needed to finish each job the robot can work on next.
+
+    Only one job per pickup tile is listed: the engine hands over the
+    earliest-deadline job at a shared source.
+    """
+    if held_job is not None:
+        candidates = [held_job]
+    else:
+        candidates, pickup_tiles = [], set()
+        for job in sorted(active_jobs, key=lambda job: (job.deadline, job.id)):
+            if tuple(job.source) not in pickup_tiles:
+                pickup_tiles.add(tuple(job.source))
+                candidates.append(job)
+
+    plans = {}
+    for job in candidates:
+        if job is held_job:
+            travel = distance(game.position, job.destination)
+            interactions = job.work - job.progress
+        else:
+            travel = distance(game.position, job.source) + distance(
+                job.source, job.destination
+            )
+            pickups = (2 if job.kind == "coffee" else 1) - job.progress
+            interactions = pickups + job.work
+        ticks = travel + interactions
+        finish = game.tick + ticks
+        energy = (
+            travel
+            + 2 * interactions
+            + _after_work_need(game, finish, job.destination, charger)
+            + BATTERY_RESERVE
+        )
+        plans[str(job.id)] = {
+            "kind": job.kind,
+            "ticks_needed": ticks,
+            "ticks_until_deadline": job.deadline - game.tick,
+            "can_finish_before_deadline": finish <= job.deadline,
+            "battery_needed": energy,
+            "enough_battery": game.battery >= energy or not game.battery_enabled,
+        }
+    return plans
 
 
 def work_energy_budgets(game, active_jobs, held_job, charger):
-    if held_job is not None:
-        travel_and_work = distance(game.position, held_job.destination) + 2 * (
-            held_job.work - held_job.progress
-        )
-        return {
-            str(held_job.id): travel_and_work
-            + distance(held_job.destination, charger)
-            + BATTERY_RESERVE
-        }
-
-    budgets = {}
-    pickup_tiles = set()
-    for job in sorted(active_jobs, key=lambda job: (job.deadline, job.id)):
-        source = tuple(job.source)
-        if source in pickup_tiles:
-            continue
-        pickup_tiles.add(source)
-        pickup_steps = (2 if job.kind == "coffee" else 1) - job.progress
-        travel = (
-            distance(game.position, source)
-            + distance(source, job.destination)
-            + distance(job.destination, charger)
-        )
-        budgets[str(job.id)] = travel + 2 * (pickup_steps + job.work) + BATTERY_RESERVE
-    return budgets
+    return {
+        job_id: plan["battery_needed"]
+        for job_id, plan in work_plans(game, active_jobs, held_job, charger).items()
+    }
 
 
 def observation(game):
@@ -39,17 +70,34 @@ def observation(game):
     carrying = held_job is not None
     charger = OFFICE["charger"]
     steps_to_charger = distance(game.position, charger)
+    ticks_remaining = max(0, game.horizon - game.tick)
+    plans = work_plans(game, active_jobs, held_job, charger)
     budgets = (
-        work_energy_budgets(game, active_jobs, held_job, charger)
+        {job_id: plan["battery_needed"] for job_id, plan in plans.items()}
         if game.battery_enabled
         else {}
     )
     safe_jobs = [
         int(job_id) for job_id, minimum in budgets.items() if game.battery >= minimum
     ]
+    on_time = [job_id for job_id, plan in plans.items() if plan["can_finish_before_deadline"]]
     recharge_needed = game.battery_enabled and (
-        game.battery <= steps_to_charger + BATTERY_RESERVE
-        or (bool(budgets) and not safe_jobs)
+        game.battery <= min(steps_to_charger, ticks_remaining) + BATTERY_RESERVE
+        or (bool(on_time) and not any(int(j) in safe_jobs for j in on_time))
+    )
+    idle_top_up = (
+        game.battery_enabled
+        and not active_jobs
+        and game.battery <= IDLE_TOP_UP_BELOW
+        and ticks_remaining > steps_to_charger
+    )
+    charge_target = min(100, 2 * ticks_remaining + BATTERY_RESERVE)
+    at_charger = game.position == charger
+    should_charge_here = (
+        game.battery_enabled
+        and at_charger
+        and game.battery < min(100, charge_target)
+        and (recharge_needed or idle_top_up or game.last_action == 5)
     )
     recent = [
         {k: step[k] for k in ("tick", "action", "position", "reward", "battery")}
@@ -66,6 +114,12 @@ def observation(game):
             move["steps_to_held_item_destination"] = distance(
                 position, held_job.destination
             )
+        if not carrying and can_walk and plans:
+            move["steps_to_job_source"] = {
+                str(job.id): distance(position, job.source)
+                for job in active_jobs
+                if str(job.id) in plans
+            }
         movements[str(action)] = move
     markers = {}
 
@@ -143,8 +197,20 @@ def observation(game):
             and game.position == charger
             and 0 < game.battery < 100,
             "recharge_before_work": recharge_needed,
+            "should_charge_here": should_charge_here,
+            "charge_target": charge_target,
+            "idle_top_up": idle_top_up,
             "minimum_battery_by_job": budgets,
             "jobs_with_enough_battery": safe_jobs,
+            "budget_note": (
+                "Budgets include the walk back to the charger, or only the "
+                "remaining shift if it ends sooner."
+            ),
+        },
+        "time_plan": {
+            "ticks_remaining_in_shift": ticks_remaining,
+            "jobs": plans,
+            "jobs_finishable_before_deadline": [int(j) for j in on_time],
         },
         "task_progress": {
             "carrying_item": carrying,

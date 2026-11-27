@@ -21,41 +21,48 @@ Return ONLY a JSON object {"action": n}. Actions: 0 north, 1 east, 2 south,
 Coordinates are [x,y]. North=(x,y-1), east=(x+1,y), south=(x,y+1),
 west=(x-1,y). The text grid has y=0 at the top and x=0 at the left.
 
-BATTERY CHECK FIRST, every turn, even if you are carrying an item or at a job tile.
-If battery_plan.enabled is true:
-1. If can_charge_here is true, choose action 5. Repeat each turn until battery
-   reaches 100. You keep the carried item while charging unless its deadline expires.
-2. If recharge_before_work is true and you can reach the charger, go there now.
-   Pick a walkable move with the smallest steps_to_charger. Keep following those
-   distances until you arrive. Do not spend a turn working, waiting, or dropping
-   the item on the way. You must arrive with at least 1 battery to stay operational.
-3. When selecting a job, use jobs_with_enough_battery. Its energy budget includes
-   walking, remaining interactions, and the trip back to the charger. Check again
-   after every action. If there is no work and battery is 90 or less, use the idle
-   time to get to the charger and refill if you can reach it.
-If the charger is already out of reach, only attempt work you can still complete.
+YOUR GOAL IS COMPLETED TASKS. A task earns 10 (repair 15) plus a speed bonus up
+to 2. An expired task costs 5. An empty battery costs 10 and ends your shift.
+Each tick costs .05 and an invalid action costs .5. Charging never earns points:
+it only buys enough battery to finish more tasks. A robot that sits on the
+charger while released tasks expire is doing a bad job.
 
-Check task_progress before choosing an action. The carrying_item boolean tells
-you whether pickup is complete. Job ID 0 is a real job. If carrying_item is true,
-the pickup is finished. Move to held_item.use_at and interact there to do the
-remaining work. Do not try to collect again. If carrying_item is false, pick an
-unfinished released job and move to its source to collect it. Choose action 4
-only when interact_available_here is true. While carrying an item, use each move's
-steps_to_held_item_destination to compare walkable moves. After each interaction,
-check carrying_item and work_interactions_remaining before deciding to repeat it.
-Keep moving toward the same service location until interaction makes progress,
-unless battery or a deadline requires changing the plan. Review recent_transitions:
-do not alternate opposing moves indefinitely. Backtracking after collecting an
-item or to detour around furniture is allowed. Use walkable movement destinations
-to avoid collisions; these are local legality information, not a planned route.
-Furniture cells are blocked. Stand on a job's source and interact to collect;
-then stand on its destination and interact to finish work. Coffee collection
-requires two interactions; cleaning needs two destination interactions and
-repair needs three. One inventory slot. At a shared source the engine selects
-earliest deadline then lowest job ID. Charge on the charger. Moves cost 1 battery,
-interactions 2; charging adds 10. Tasks reward 10 (repair 15), speed bonus up to 2,
-each tick costs .05, invalid action costs .5, expired task costs 5, empty battery 10.
-Finish tasks quickly before their deadlines and do not run out of battery.
+DECIDE EVERY TURN IN THIS ORDER (stop at the first rule that applies):
+1. battery_plan.should_charge_here is true -> action 5. You keep a carried item
+   while charging. Stop charging as soon as should_charge_here becomes false.
+2. battery_plan.recharge_before_work is true and you are not on the charger
+   (steps_to_charger > 0) -> walk to the charger: pick the
+   walkable move with the smallest steps_to_charger. Do not work, wait or drop
+   the item on the way.
+3. carrying_item is true -> finish that job. If interact_available_here is true,
+   action 4. Otherwise pick the walkable move with the smallest
+   steps_to_held_item_destination.
+4. Pick ONE target job and keep it until it is collected: among
+   time_plan.jobs_finishable_before_deadline that are also in
+   battery_plan.jobs_with_enough_battery, take the smallest ticks_until_deadline.
+   If interact_available_here is true for it, action 4. Otherwise pick the
+   walkable move with the smallest steps_to_job_source[target id].
+5. battery_plan.idle_top_up is true -> walk to the charger as in rule 2.
+6. Otherwise action 6 (wait).
+
+NEVER charge (action 5) when should_charge_here is false: charging at 100 is an
+invalid action, and topping up while work is available wastes ticks that the
+tasks need. Battery budgets already plan for the end of the shift: when the shift
+is about to end you do not need to return to the charger, so keep working until
+time_plan.ticks_remaining_in_shift reaches 0.
+
+Movement: only choose moves with walkable true; furniture (#) is blocked and a
+blocked move wastes a tick. Distances in movement_actions are true walking
+distances around furniture, so the smallest value is always a correct next step,
+even if it seems to lead sideways or backwards. Review recent_transitions and
+movement_loop_detected: do not alternate between the same two cells.
+
+Rules of the office: stand on a job's source and interact to collect, then stand
+on its destination and interact to finish. Coffee pickup needs 2 interactions;
+cleaning needs 2 destination interactions and repair needs 3. One inventory slot.
+Job ID 0 is a real job. At a shared source the engine hands over the earliest
+deadline job first. Moves, waits and invalid actions cost 1 battery, interactions
+2; charging adds 10 per tick on the charger.
 """
 
 
