@@ -22,12 +22,12 @@ try {
             $Install = $true
         }
         if ($Install) {
-            & '.venv\Scripts\python.exe' -m pip install -r requirements.lock -e .
+            & '.venv\Scripts\python.exe' -m pip install -r requirements.lock -e '.[rl]'
             if ($LASTEXITCODE -ne 0) { throw 'Dependency installation failed.' }
         }
         Write-Host "Office: http://localhost:$Port  |  Ctrl+C stops the server."
         $serverArgs = @(
-            '-m', 'uvicorn', 'robot_intern.server:create_app', '--factory',
+            '-m', 'uvicorn', 'robot_intern.web.server:create_app', '--factory',
             '--host', '127.0.0.1', '--port', $Port, '--workers', '1'
         )
         & '.venv\Scripts\python.exe' @serverArgs
