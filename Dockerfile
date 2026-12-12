@@ -12,5 +12,5 @@ RUN pip install --no-cache-dir -r requirements.lock -e . \
     && chown -R intern:intern /app
 USER intern
 EXPOSE 8000
-CMD ["python", "-m", "uvicorn", "robot_intern.server:create_app", \
+CMD ["python", "-m", "uvicorn", "robot_intern.web.server:create_app", \
      "--factory", "--host", "0.0.0.0", "--port", "8000", "--workers", "1"]
