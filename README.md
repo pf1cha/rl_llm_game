@@ -76,10 +76,16 @@ The Docker backend installs the base application dependencies. Local SB3 checkpo
 
 
 
+## Demonstration
+
+Here is a short video demonstrating how the simulation looks:
+
+<p align="center">
+  <img src="images/llm_showcase.gif" width="900" alt="Demonstration of simulation">
+</p>
+
 ## Results and Analytics
 
-There is a short video of showing how it looks like:
-![Demonstration of simulation](images/llm_showcase.gif)
 
 ## Future Improvements
 
