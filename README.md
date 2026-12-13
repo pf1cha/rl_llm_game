@@ -149,6 +149,8 @@ Implement the following things:
 
 Future research ideas:
 
+* Run with multiple different seeds, combine graphs and make results based on that. Not only one seed.
+
 * compare different RL algorithms and LLM agents with different environemnt, that they have not seen before that. 
 
 * From batter level graph we can see that each charing session waits until battery reachs the 100%. Meanwhile, it costs the opportunity to finish the delivery task #13 for DeepSeek. Maybe try to change different prompt strategies for LLM agents and understand which performs better.  
