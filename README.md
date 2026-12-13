@@ -86,10 +86,70 @@ Here is a short video demonstrating how the simulation looks:
 
 ## Results and Analytics
 
+For comparisson between DeepSeek and tabular Q-learning was used this configuration:
+
+| Setting | Value |
+|---|---:|
+| Mode | `battle` |
+| Seed | `11` |
+| Scheduled tasks | `15` |
+| Horizon | `600` ticks |
+| Arrival rate | `0.08` |
+
+The simulation ended with 
+<p alight="center">
+  <img src="images/results_of_run/final_resutls_of_run.png" width="900" alt="Finished simulation">
+</p>
+
+Q-Learning Intern finished with a higher score (154.51 versus 138.77) and completed one more task (14/15 versus 13/15). The next graphs illustrate the cumulative score for both agents.
+
+
+
+![Comulative score over time](images/results_of_run/score.png)
+
+
+
+From the graph, we can see that both agents performed similarly during the first ~90 ticks. After that, Q-Learning showed better results. However, at around tick 225, DeepSeek began to take the lead. Nevertheless, towards the end of the simulation, it missed two task deadlines, resulting in additional penalties for the agent. The total reward difference was around 15 points, with the outcome being decided at the end of the simulation.
+
+
+
+![Task timeline](images/results_of_run/tasks.png)
+
+
+
+We can see that Q-learning failed to do only one task in the middle of the work. Meanwhile, DeepSeek had a poor ending and failed to do both last tasks. From the graph, we can see that DeepSeek performed tasks strictly in order of appearance. That results in the failure of both tasks at the end. Q-learning took tasks out of order.
+
+
+
+Another important aspect of our environment is battery management. The next figure shows it.
+
+
+
+![Management of battery](images/results_of_run/battery.png)
+
+
+
+DeepSeek charged 28 ticks in 3 charging sessions, while Q-Learning charged one fewer tick (27 ticks) in 5 sessions. Also, DeepSeek allowed its robot's battery to run down to 9%, 18% and 12%. Q-learning never allowed it to drop below 24%. 
+
+
+
+
 
 ## Future Improvements
 
-Implement following things:
+Implement the following things:
+
 * DQN (in process)
+
 * PPO
+
 * try other available LLM agents like Kimi K3.1 Pro and GLM 5.4
+
+
+
+Future research ideas:
+
+* compare different RL algorithms and LLM agents with different environemnt, that they have not seen before that. 
+
+* From batter level graph we can see that each charing session waits until battery reachs the 100%. Meanwhile, it costs the opportunity to finish the delivery task #13 for DeepSeek. Maybe try to change different prompt strategies for LLM agents and understand which performs better.  
+
